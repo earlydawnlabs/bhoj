@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: product-config
+  namespace: app-dev
+
+data:
+  PORT: "5003"
+
+  DB_HOST: "product-db"
+  DB_PORT: "5432"
+  DB_NAME: "productsdb"
+
+  AUTH_SERVICE_URL: "http://authentication-service"
+
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318/v1/traces"

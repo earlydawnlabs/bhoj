@@ -1,0 +1,292 @@
+services:
+
+  alloy:
+    image: grafana/alloy:latest
+
+    container_name: alloy
+
+    command:
+      - run
+      - /etc/alloy/config.alloy
+
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    depends_on:
+      - loki
+
+    networks:
+      - default
+
+  loki:
+    image: grafana/loki:2.9.8
+
+    container_name: loki
+
+    command:
+      - -config.file=/etc/loki/config.yml
+
+    ports:
+      - "3100:3100"
+
+    volumes:
+      - ./loki/config.yml:/etc/loki/config.yml
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+
+    container_name: otel-collector
+
+    command:
+      - "--config=/etc/otelcol/config.yaml"
+
+    volumes:
+      - ./otel/config.yaml:/etc/otelcol/config.yaml
+
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+
+    container_name: jaeger
+
+    ports:
+      - "16686:16686"
+
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+
+  grafana:
+    image: grafana/grafana
+
+    container_name: grafana
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      - prometheus
+
+    volumes:
+      - ./grafana/data:/var/lib/grafana
+
+  prometheus:
+    image: prom/prometheus
+
+    container_name: prometheus
+
+    ports:
+      - "9090:9090"
+
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  user-db:
+    image: postgres:16
+    container_name: user-db
+
+    environment:
+      POSTGRES_DB: usersdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - ./docker/user-db/data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  product-db:
+    image: postgres:16
+    container_name: product-db
+
+    environment:
+      POSTGRES_DB: productsdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+
+    ports:
+      - "5434:5432"
+
+    volumes:
+      - ./docker/product-db/data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  order-db:
+    image: postgres:16
+    container_name: order-db
+
+    environment:
+      POSTGRES_DB: ordersdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+
+    ports:
+      - "5435:5432"
+
+    volumes:
+      - ./docker/order-db/data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: redis
+
+    command: redis-server --appendonly yes
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - ./docker/redis/data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build:
+      context: ../user-service
+
+    container_name: user-service
+
+    env_file:
+      - ../user-service/.env.docker
+
+    ports:
+      - "5001:5001"
+
+    depends_on:
+      user-db:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  authentication-service:
+    build:
+      context: ../authentication-service
+
+    container_name: authentication-service
+
+    env_file:
+      - ../authentication-service/.env.docker
+
+    ports:
+      - "5002:5002"
+
+    depends_on:
+      user-service:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  product-service:
+    build:
+      context: ../product-service
+
+    container_name: product-service
+
+    env_file:
+      - ../product-service/.env.docker
+
+    ports:
+      - "5003:5003"
+
+    depends_on:
+      product-db:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-service:
+    build:
+      context: ../order-service
+
+    container_name: order-service
+
+    env_file:
+      - ../order-service/.env.docker
+
+    ports:
+      - "5004:5004"
+
+    depends_on:
+      order-db:
+        condition: service_healthy
+
+      product-service:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build:
+      context: ../api-gateway
+
+    container_name: api-gateway
+
+    env_file:
+      - ../api-gateway/.env.docker
+
+    ports:
+      - "4000:4000"
+
+    depends_on:
+      authentication-service:
+        condition: service_healthy
+
+      product-service:
+        condition: service_healthy
+
+      order-service:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
