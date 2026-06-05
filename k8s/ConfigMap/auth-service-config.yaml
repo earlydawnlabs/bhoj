@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: auth-service-config
+  namespace: app-dev
+
+data:
+  PORT: "5002"
+
+  USER_SERVICE_URL: "http://user-service-svc:5001"
+
+  REDIS_HOST: "redis-svc"
+
+  REDIS_PORT: "6379"
+
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318/v1/traces"

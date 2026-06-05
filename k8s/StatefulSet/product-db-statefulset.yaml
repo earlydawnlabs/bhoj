@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: product-db-statefulset
+  namespace: app-dev
+
+spec:
+  serviceName: product-db-svc
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: product-db
+
+  template:
+    metadata:
+      labels:
+        app: product-db
+
+    spec:
+      containers:
+        - name: product-db
+          image: postgres:16
+
+          ports:
+            - containerPort: 5432
+
+          envFrom:
+            - configMapRef:
+                name: product-db-config
+
+            - secretRef:
+                name: product-db-secret
+
+          volumeMounts:
+            - name: product-db-storage
+              mountPath: /var/lib/postgresql/data
+
+      volumes:
+        - name: product-db-storage
+          persistentVolumeClaim:
+            claimName: product-db-pvc

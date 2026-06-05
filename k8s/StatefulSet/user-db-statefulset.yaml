@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: user-db-statefulset
+  namespace: app-dev
+
+spec:
+  serviceName: user-db-svc
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: user-db
+
+  template:
+    metadata:
+      labels:
+        app: user-db
+
+    spec:
+      containers:
+        - name: user-db
+          image: postgres:16
+
+          ports:
+            - containerPort: 5432
+
+          envFrom:
+            - configMapRef:
+                name: user-db-config
+
+            - secretRef:
+                name: user-db-secret
+
+          volumeMounts:
+            - name: user-db-storage
+              mountPath: /var/lib/postgresql/data
+
+      volumes:
+        - name: user-db-storage
+          persistentVolumeClaim:
+            claimName: user-db-pvc

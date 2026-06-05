@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: order-db-statefulset
+  namespace: app-dev
+
+spec:
+  serviceName: order-db-svc
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: order-db
+
+  template:
+    metadata:
+      labels:
+        app: order-db
+
+    spec:
+      containers:
+        - name: order-db
+          image: postgres:16
+
+          ports:
+            - containerPort: 5432
+
+          envFrom:
+            - configMapRef:
+                name: order-db-config
+
+            - secretRef:
+                name: order-db-secret
+
+          volumeMounts:
+            - name: order-db-storage
+              mountPath: /var/lib/postgresql/data
+
+      volumes:
+        - name: order-db-storage
+          persistentVolumeClaim:
+            claimName: order-db-pvc
