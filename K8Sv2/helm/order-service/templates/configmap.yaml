@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: {{ .Release.Name }}-config
+  namespace: {{ .Release.Namespace }}
+
+data:
+  PORT: "{{ .Values.service.port }}"
+
+  DB_HOST: "{{ .Values.database.host }}"
+  DB_PORT: "{{ .Values.database.port }}"
+  DB_NAME: "{{ .Values.database.name }}"
+
+  AUTH_SERVICE_URL: "{{ .Values.authService.url }}"
+
+  PRODUCT_SERVICE_URL: "{{ .Values.productService.url }}"
+
+  OTEL_EXPORTER_OTLP_ENDPOINT: "{{ .Values.otel.endpoint }}"

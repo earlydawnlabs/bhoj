@@ -1,0 +1,40 @@
+replicaCount: 3
+
+image:
+  repository: ghcr.io/earlydawnlabs/bhoj-user-service
+  tag: v1.0.0
+  pullPolicy: Always
+
+imagePullSecret: ghcr-secret
+
+service:
+  port: 5001
+
+database:
+  host: user-db-svc
+  port: "5432"
+  name: usersdb
+  user: postgres
+  password: password
+
+authService:
+  url: http://auth-service-svc:5002
+
+otel:
+  endpoint: http://otel-collector:4318/v1/traces
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+probes:
+  readiness:
+    path: /health
+
+  liveness:
+    path: /health

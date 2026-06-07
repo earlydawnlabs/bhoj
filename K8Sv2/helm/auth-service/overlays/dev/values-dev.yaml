@@ -1,0 +1,40 @@
+replicaCount: 3
+
+image:
+  repository: ghcr.io/earlydawnlabs/bhoj-authentication-service
+  tag: v1.0.0
+  pullPolicy: Always
+
+imagePullSecret: ghcr-secret
+
+service:
+  port: 5002
+
+userService:
+  url: http://user-service-svc:5001
+
+redis:
+  host: redis-svc
+  port: "6379"
+
+jwt:
+  secret: mysecretkey
+
+otel:
+  endpoint: http://otel-collector:4318/v1/traces
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+probes:
+  readiness:
+    path: /health
+
+  liveness:
+    path: /health

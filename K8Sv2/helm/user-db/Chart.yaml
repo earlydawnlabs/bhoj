@@ -1,0 +1,11 @@
+apiVersion: v2
+
+name: user-db
+
+description: Bhoj User Database
+
+type: application
+
+version: 1.0.0
+
+appVersion: "16"
